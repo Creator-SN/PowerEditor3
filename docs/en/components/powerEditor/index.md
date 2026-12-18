@@ -105,6 +105,7 @@ const exportMarkdown = async () => {
 | `disabledPlaceholder` | `boolean` | No | `false` | Whether to disable the placeholder. |
 | `contentMaxWidth` | `number` | No | `900` | Maximum content width in pixels. |
 | `editorBackground` | `string` | No | - | Inner editor background color. |
+| `editorContainerBackground` | `string` | No | - | Editor container background color. Uses the theme default when omitted. |
 | `editorOutSideBackground` | `string` | No | - | Outer editor background color. |
 | `mobileDisplayWidth` | `number` | No | `768` | Width threshold for mobile layout. |
 | `showToolBar` | `boolean` | No | `true` | Whether to show the toolbar. |
@@ -114,7 +115,9 @@ const exportMarkdown = async () => {
 | `editablePaddingTop` | `number` | No | - | Top padding in editable mode. Internal default is used when omitted. |
 | `readOnlyPaddingTop` | `number` | No | `5` | Top padding in read-only mode. |
 | `editablePaddingBottom` | `number` | No | `315` | Bottom padding in editable mode. |
+| `editablePaddingHorizon` | `number` | No | `15` | Left/right padding in editable mode. |
 | `readOnlyPaddingBottom` | `number` | No | `55` | Bottom padding in read-only mode. |
+| `readOnlyPaddingHorizon` | `number` | No | `15` | Left/right padding in read-only mode. |
 | `imgInterceptor` | `function` | No | - | Image interceptor for upload, replacement and status control. See [ImgInterceptor](./img-interceptor). |
 | `mentionItemAttr` | `object` | No | - | MentionItem configuration. See [MentionItem](./mention-item). |
 | `starterKit` | `object` | No | `() => ({})` | Custom configuration for Tiptap `StarterKit`. |

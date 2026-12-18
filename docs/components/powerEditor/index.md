@@ -106,6 +106,7 @@ const exportMarkdown = async () => {
 | `disabledPlaceholder` | `boolean` | 否 | `false` | 是否禁用占位文案。 |
 | `contentMaxWidth` | `number` | 否 | `900` | 正文内容最大显示宽度，单位为 `px`。 |
 | `editorBackground` | `string` | 否 | - | 编辑器内部背景色。 |
+| `editorContainerBackground` | `string` | 否 | - | 编辑器容器背景色；未传入时使用主题默认背景。 |
 | `editorOutSideBackground` | `string` | 否 | - | 编辑器外部背景色。 |
 | `mobileDisplayWidth` | `number` | 否 | `768` | 小于该宽度时使用移动端布局。 |
 | `showToolBar` | `boolean` | 否 | `true` | 是否显示工具栏。 |
@@ -115,7 +116,9 @@ const exportMarkdown = async () => {
 | `editablePaddingTop` | `number` | 否 | - | 可编辑模式下的顶部内边距；未传入时使用组件内部默认值。 |
 | `readOnlyPaddingTop` | `number` | 否 | `5` | 只读模式下的顶部内边距。 |
 | `editablePaddingBottom` | `number` | 否 | `315` | 可编辑模式下的底部内边距。 |
+| `editablePaddingHorizon` | `number` | 否 | `15` | 可编辑模式下的左右内边距。 |
 | `readOnlyPaddingBottom` | `number` | 否 | `55` | 只读模式下的底部内边距。 |
+| `readOnlyPaddingHorizon` | `number` | 否 | `15` | 只读模式下的左右内边距。 |
 | `imgInterceptor` | `function` | 否 | - | 图片拦截器，用于接管图片上传、替换与状态展示。详见 [ImgInterceptor](./img-interceptor)。 |
 | `mentionItemAttr` | `object` | 否 | - | MentionItem 配置项。详见 [MentionItem](./mention-item)。 |
 | `starterKit` | `object` | 否 | `() => ({})` | Tiptap `StarterKit` 相关自定义配置。 |

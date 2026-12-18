@@ -195,10 +195,10 @@
     "@babel/helper-string-parser" "^7.29.7"
     "@babel/helper-validator-identifier" "^7.29.7"
 
-"@creatorsn/vfluent3@^0.3.90":
-  version "0.3.90"
-  resolved "https://registry.yarnpkg.com/@creatorsn/vfluent3/-/vfluent3-0.3.90.tgz#d01273f6dce663eebab17768393450483c7ccbe0"
-  integrity sha512-Hps9TbUY1z0gGyyavaixVr1VCFS/6VNAbrRdS/YXFaNpdvxn8vu+DnqnZCs5hY1BBCGJQUCmgJ62seGSc0z/IQ==
+"@creatorsn/vfluent3@^0.3.110":
+  version "0.3.110"
+  resolved "https://registry.yarnpkg.com/@creatorsn/vfluent3/-/vfluent3-0.3.110.tgz#60c0ee0f2f42a5b8d3aa4f5105334818f62cfc3a"
+  integrity sha512-j0Ox7t3Qt5rkJnRSVi3xeCxF1j4tgQqZRwaFDaaJSCUITxhoV6WQK47R6NpZ7hKCQqWdL2NxQlAXKralSsDjYA==
   dependencies:
     "@vue/shared" "^3.4.20"
     gsap "3.1.1"

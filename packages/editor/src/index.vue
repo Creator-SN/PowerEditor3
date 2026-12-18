@@ -1,5 +1,13 @@
 <template>
-	<div class="power-editor-container" :class="[{ dark: theme === 'dark' }]">
+	<div
+		class="power-editor-container"
+		:class="[{ dark: theme === 'dark' }]"
+		:style="
+			editorContainerBackground
+				? { '--power-editor-container-bg': editorContainerBackground }
+				: {}
+		"
+	>
 		<transition name="power-editor-tool-bar-fade-in">
 			<tool-bar
 				v-if="editor"
@@ -117,6 +125,12 @@
 					'padding-bottom': editable
 						? `${editablePaddingBottom}px`
 						: `${readOnlyPaddingBottom}px`,
+					'padding-left': editable
+						? `${editablePaddingHorizon}px`
+						: `${readOnlyPaddingHorizon}px`,
+					'padding-right': editable
+						? `${editablePaddingHorizon}px`
+						: `${readOnlyPaddingHorizon}px`,
 					background: editorBackground,
 					'max-width': contentMaxWidth,
 				}"
@@ -227,6 +241,9 @@ const props = defineProps({
 	editorBackground: {
 		default: "",
 	},
+	editorContainerBackground: {
+		default: "",
+	},
 	editorOutSideBackground: {
 		default: "",
 	},
@@ -254,8 +271,14 @@ const props = defineProps({
 	editablePaddingBottom: {
 		default: 315,
 	},
+	editablePaddingHorizon: {
+		default: 15,
+	},
 	readOnlyPaddingBottom: {
 		default: 55,
+	},
+	readOnlyPaddingHorizon: {
+		default: 15,
 	},
 	codeBlockLanguagesBox: {
 		default: true,

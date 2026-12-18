@@ -20,74 +20,82 @@
 			'--selected-bg-active': activeForeground,
 		}"
 	>
-		<transition name="power-editor-mention-popper-fade">
-			<div
-				v-show="showPopper && thisMentionList.length > 0"
-				class="power-editor-mention-popper-container"
-				:style="{ left: `${left}px`, top: `${top}px` }"
-			>
+		<Teleport to="body">
+			<transition name="power-editor-mention-popper-fade">
 				<div
-					v-show="isLoading()"
-					class="power-editor-mention-popper-list-loading-block"
+					v-show="showPopper && thisMentionList.length > 0"
+					ref="popper"
+					class="power-editor-mention-popper-container"
+					:class="{ dark: thisTheme === 'dark' }"
+					:style="{
+						left: `${left}px`,
+						top: `${top}px`,
+						visibility: positionReady ? 'visible' : 'hidden',
+					}"
 				>
-					<fv-progressRing
-						loading="true"
-						r="10"
-						borderWidth="2"
-						:color="thisForeground"
-						:background="
-							thisTheme === 'dark'
-								? 'rgba(0, 0, 0, 0.3)'
-								: 'rgba(200, 200, 200, 0.3)'
-						"
-					></fv-progressRing>
+					<div
+						v-show="isLoading()"
+						class="power-editor-mention-popper-list-loading-block"
+					>
+						<fv-progressRing
+							loading="true"
+							r="10"
+							borderWidth="2"
+							:color="thisForeground"
+							:background="
+								thisTheme === 'dark'
+									? 'rgba(0, 0, 0, 0.3)'
+									: 'rgba(200, 200, 200, 0.3)'
+							"
+						></fv-progressRing>
+					</div>
+					<fv-list-view
+						:modelValue="thisMentionList"
+						:theme="thisTheme"
+						class="power-editor-mention-popper-list-view"
+						ref="list"
+						itemBorderRadius="6"
+						:itemBorderWidth="1"
+						:itemBorderColor="'rgba(120, 120, 120, 0.1)'"
+						:rowHeight="30"
+						@chooseItem="chooseItem"
+					>
+						<template v-slot:listItem="x">
+							<img
+								v-if="x.item.image"
+								class="power-editor-mention-img"
+								:class="[
+									{ avatar: valueTrigger(x.item.avatarImg) },
+								]"
+								:src="x.valueTrigger(x.item.image)"
+								alt=""
+								:style="{
+									width: `${x.item.imageWidth || 'auto'}`,
+								}"
+							/>
+							<i
+								v-if="x.item.icon"
+								class="ms-Icon"
+								:class="[`ms-Icon--${x.valueTrigger(x.item.icon)}`]"
+								:style="{ color: x.valueTrigger(x.item.iconColor) }"
+								style="margin-right: 15px"
+							></i>
+							<p
+								:style="{
+									color:
+										x.valueTrigger(x.item.type) == 'header'
+											? thisForeground
+											: x.item.color,
+								}"
+								style="flex: 1; font-size: 12px"
+							>
+								{{ x.valueTrigger(x.item.name) }}
+							</p>
+						</template>
+					</fv-list-view>
 				</div>
-				<fv-list-view
-					:modelValue="thisMentionList"
-					:theme="thisTheme"
-					class="power-editor-mention-popper-list-view"
-					ref="list"
-					itemBorderRadius="6"
-					:itemBorderWidth="1"
-					:itemBorderColor="'rgba(120, 120, 120, 0.1)'"
-					:rowHeight="30"
-					@chooseItem="chooseItem"
-				>
-					<template v-slot:listItem="x">
-						<img
-							v-if="x.item.image"
-							class="power-editor-mention-img"
-							:class="[
-								{ avatar: valueTrigger(x.item.avatarImg) },
-							]"
-							:src="x.valueTrigger(x.item.image)"
-							alt=""
-							:style="{
-								width: `${x.item.imageWidth || 'auto'}`,
-							}"
-						/>
-						<i
-							v-if="x.item.icon"
-							class="ms-Icon"
-							:class="[`ms-Icon--${x.valueTrigger(x.item.icon)}`]"
-							:style="{ color: x.valueTrigger(x.item.iconColor) }"
-							style="margin-right: 15px"
-						></i>
-						<p
-							:style="{
-								color:
-									x.valueTrigger(x.item.type) == 'header'
-										? thisForeground
-										: x.item.color,
-							}"
-							style="flex: 1; font-size: 12px"
-						>
-							{{ x.valueTrigger(x.item.name) }}
-						</p>
-					</template>
-				</fv-list-view>
-			</div>
-		</transition>
+			</transition>
+		</Teleport>
 		<span
 			class="power-editor-mention-display-block"
 			@click="
@@ -157,6 +165,14 @@ import { NodeViewWrapper } from "@tiptap/vue-3";
 import onecolor from "onecolor";
 import { TextSelection } from "@tiptap/pm/state";
 
+import {
+	autoUpdate,
+	computePosition,
+	flip,
+	offset,
+	shift,
+} from "@floating-ui/dom";
+
 export default {
 	components: {
 		NodeViewWrapper,
@@ -205,20 +221,27 @@ export default {
 	data() {
 		return {
 			left: 0,
-			top: 100,
+			top: 0,
+			positionReady: false,
+			positionCleanup: null,
+			positionUpdateId: 0,
 			showPopper: false,
 			outsideEvent: (event) => {
 				if (!this.showPopper) return 0;
-				let x = event.target;
-				let _self = false;
-				while (x && x.tagName && x.tagName.toLowerCase() != "body") {
-					if (x == this.$el) {
-						_self = true;
-						break;
+				const isInside = (root) => {
+					if (!root || !event.target) return false;
+					if (event.composedPath) {
+						const path = event.composedPath();
+						if (path.includes(root)) return true;
 					}
-					x = x.parentNode;
-				}
-				if (!_self) this.close();
+					let x = event.target;
+					while (x && x.tagName && x.tagName.toLowerCase() != "body") {
+						if (x === root) return true;
+						x = x.parentNode;
+					}
+					return false;
+				};
+				if (!isInside(this.$el) && !isInside(this.$refs.popper)) this.close();
 			},
 			thisTheme: this.editor.storage.defaultStorage.theme,
 			thisForeground:
@@ -234,11 +257,20 @@ export default {
 			}
 		},
 		showPopper(val) {
-			if (val) {
-				this.$nextTick(() => {
-					this.showPos();
-				});
+			if (!val) {
+				this.stopPositionAutoUpdate();
+				this.positionReady = false;
+				return;
 			}
+			this.$nextTick(() => {
+				this.startPositionAutoUpdate();
+			});
+		},
+		thisMentionList(newList) {
+			if (!this.showPopper || !newList.length) return;
+			this.$nextTick(() => {
+				this.updatePosition();
+			});
 		},
 		"node.attrs.value"(newVal, oldVal) {
 			this.delRecover();
@@ -298,7 +330,6 @@ export default {
 	},
 	mounted() {
 		this.outSideClickInit();
-		this.windowEventInit();
 		if (this.thisPlaceholder !== this.node.attrs.placeholder) {
             // 其实大可放弃note.attrs.placeholder，因为placeholder是根据currentItem和value计算的
             // 这里不使用$nextTick的话, mounted() 里立刻 updateAttributes()，触发了 NodeView 重排；这时 TipTap 还在给旧 NodeView 发 selectionUpdate，旧实例里的 getPos() 就炸了。
@@ -322,23 +353,43 @@ export default {
 		outSideClickInit() {
 			window.addEventListener("click", this.outsideEvent);
 		},
-		windowEventInit() {
-			window.addEventListener("scroll", this.showPos);
-			this.editor.storage.defaultStorage.editorContainer.addEventListener(
-				"scroll",
-				this.showPos,
-			);
+		startPositionAutoUpdate() {
+			this.stopPositionAutoUpdate();
+			const reference = this.$refs.target;
+			const floating = this.$refs.popper;
+			if (!reference || !floating) return;
+			this.positionReady = false;
+			this.positionCleanup = autoUpdate(reference, floating, this.updatePosition, {
+				ancestorScroll: true,
+				ancestorResize: true,
+				elementResize: true,
+			});
 		},
-		showPos() {
-			let el = this.$refs.target;
-			if (!el || !el.getBoundingClientRect) return;
-			const { left, top } = el.getBoundingClientRect();
-			if (window.innerWidth - left < 260)
-				this.left = window.innerWidth - 260;
-			else this.left = left - 20;
-			if (window.innerHeight - top < 300)
-				this.top = window.innerHeight - 300;
-			else this.top = top + 30;
+		stopPositionAutoUpdate() {
+			this.positionUpdateId += 1;
+			if (this.positionCleanup) {
+				this.positionCleanup();
+				this.positionCleanup = null;
+			}
+		},
+		async updatePosition() {
+			const reference = this.$refs.target;
+			const floating = this.$refs.popper;
+			if (!reference || !floating) return;
+			const updateId = ++this.positionUpdateId;
+			const { x, y } = await computePosition(reference, floating, {
+				strategy: "fixed",
+				placement: "bottom-start",
+				middleware: [
+					offset({ mainAxis: 6, crossAxis: -20 }),
+					flip({ padding: 12 }),
+					shift({ padding: 12 }),
+				],
+			});
+			if (updateId !== this.positionUpdateId || reference !== this.$refs.target || floating !== this.$refs.popper) return;
+			this.left = x;
+			this.top = y;
+			this.positionReady = true;
 		},
 		show() {
 			if (!this.editor.isEditable) return;
@@ -427,12 +478,8 @@ export default {
 		},
 	},
 	beforeUnmount() {
+		this.stopPositionAutoUpdate();
 		window.removeEventListener("click", this.outsideEvent);
-		window.removeEventListener("scroll", this.showPos);
-		this.editor.storage.defaultStorage.editorContainer.removeEventListener(
-			"scroll",
-			this.showPos,
-		);
 	},
 };
 </script>
@@ -484,10 +531,6 @@ export default {
 			background: rgba(75, 75, 75, 0.6);
 		}
 
-		.power-editor-mention-popper-container {
-			background: rgba(56, 56, 56, 1);
-		}
-
 		.power-editor-mention-display-block {
 			.power-editor-mention-icon {
 				color: whitesmoke;
@@ -496,54 +539,6 @@ export default {
 			.power-editor-mention-input {
 				background: transparent;
 				color: whitesmoke;
-			}
-		}
-	}
-
-	.power-editor-mention-popper-container {
-		position: fixed;
-		left: 0px;
-		top: 100%;
-		width: 280px;
-		height: 360px;
-		background: rgba(255, 255, 255, 1);
-		border: rgba(50, 49, 48, 0.1) solid thin;
-		border-radius: 12px;
-		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		flex-direction: column;
-		box-shadow: 0px 0px 1px rgba(0, 0, 0, 0.1);
-		z-index: 1;
-
-		.power-editor-mention-popper-list-loading-block {
-			position: absolute;
-			width: 100%;
-			height: 35px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.power-editor-mention-popper-list-view {
-			position: relative;
-			width: 100%;
-			height: 100%;
-			flex: 1;
-			border-radius: 6px;
-
-			.power-editor-mention-img {
-				width: auto;
-				height: 20px;
-				max-height: 20px;
-				margin-right: 15px;
-				object-fit: contain;
-
-				&.avatar {
-					width: 30px;
-					max-width: 30px;
-					border-radius: 50%;
-				}
 			}
 		}
 	}
@@ -631,6 +626,59 @@ export default {
 		}
 	}
 
+}
+	.power-editor-mention-popper-container {
+		position: fixed;
+		left: 0px;
+		top: 100%;
+		width: 280px;
+		height: 360px;
+		background: rgba(255, 255, 255, 1);
+		&.dark {
+			background: rgba(56, 56, 56, 1);
+		}
+
+		border: rgba(50, 49, 48, 0.1) solid thin;
+		border-radius: 12px;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		flex-direction: column;
+		box-shadow: 0px 0px 1px rgba(0, 0, 0, 0.1);
+		z-index: 10000;
+
+		.power-editor-mention-popper-list-loading-block {
+			position: absolute;
+			width: 100%;
+			height: 35px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.power-editor-mention-popper-list-view {
+			position: relative;
+			width: 100%;
+			height: 100%;
+			flex: 1;
+			border-radius: 6px;
+
+			.power-editor-mention-img {
+				width: auto;
+				height: 20px;
+				max-height: 20px;
+				margin-right: 15px;
+				object-fit: contain;
+
+				&.avatar {
+					width: 30px;
+					max-width: 30px;
+					border-radius: 50%;
+				}
+			}
+		}
+	}
+
 	.power-editor-mention-popper-fade-enter-active {
 		transition:
 			opacity 0.1s ease-out,
@@ -660,5 +708,4 @@ export default {
 	.power-editor-mention-popper-fade-leave-to {
 		transform: scale(0);
 	}
-}
 </style>

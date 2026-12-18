@@ -29,7 +29,7 @@
         "preview": "vite preview"
     },
     "dependencies": {
-        "@creatorsn/vfluent3": "^0.3.90",
+        "@creatorsn/vfluent3": "^0.3.110",
         "@floating-ui/dom": "^1.0.0",
         "@tiptap/core": "3.26.0",
         "@tiptap/extension-bubble-menu": "3.26.0",
